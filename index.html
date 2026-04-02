@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meu App • Saúde</title>
+
+  <!-- CSS principal -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Chart.js (gráfico). Defer = carrega sem travar a tela -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Seu JS (defer garante que o HTML já existe quando o JS roda) -->
+  <script defer src="script.js"></script>
+</head>
+
+<body>
+  <div class="layout">
+
+    <aside class="sidebar" id="sidebar">
+      <h2>💚 Fitz</h2>
+      <ul>
+        <li data-section="peso" class="active">Peso</li>        
+        <li data-section="habitos">Hábitos</li>
+        <li data-section="corpo">Corpo</li>
+        <li data-section="alimentacao">Alimentação</li>
+      </ul>
+    </aside>
+
+    <!-- (Opcional) overlay para mobile — aparece quando o menu abre
+         Dica: se quiser, a gente ativa isso no JS depois -->
+    <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+
+    <main class="content">
+
+      <!-- Topbar fixa -->
+      <div class="topbar">
+        <div class="topbar-left">Seja Bem Vindo!</div>
+        <div class="topbar-right" id="topbarDate">--/--/---- --:--</div>
+
+        <!-- Botão do menu (mobile) -->
+        <button id="btnMenu" type="button" aria-label="Abrir menu">☰</button>
+      </div>
+
+      <!-- =========================
+           SEÇÃO: PESO
+           ========================= -->
+      <section id="peso" class="section active">
+        <h1>Controle de Peso</h1>
+
+        <div class="cards-container">
+
+          <div class="card card-peso-destaque">
+            <h2>⚖️ Peso Atual</h2>
+            <p id="pesoAtual">-- kg</p>
+            <p id="difSemana">--</p>
+          </div>
+
+          <div class="card card-meta-destaque">
+            <h2>🎯 Meta de Peso</h2>
+            <p id="pesoMeta">-- kg</p>
+            <p id="difMeta">--</p>
+
+            <input type="number" id="inputMeta" placeholder="Digite sua meta (kg)" inputmode="decimal">
+            <button id="btnMeta" type="button">Adicionar Meta</button>
+          </div>
+
+          <div class="card card-grafico">
+            <h2>📈Gráfico</h2>
+            <div class="chart-wrap">
+              <canvas id="graficoPeso"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Registrar Novo Peso</h2>
+            <input type="number" id="inputPeso" placeholder="Digite seu peso (kg)" inputmode="decimal">
+            <button id="btnAdicionar" type="button">Adicionar</button>
+          </div>
+
+          <div class="card">
+            <h2>Histórico</h2>
+            <ul id="listaPesos"></ul>
+          </div>
+
+          <div class="card">
+            <h2>Backup</h2>
+            <p class="muted">Salve seus dados em um arquivo (para não perder se limpar cache/trocar de celular).</p>
+
+            <button id="btnLimpar" type="button">Salvar Backup (JSON)</button>
+
+            <div class="row-inline">
+              <button id="btnRestaurar" type="button" class="btn-outline">Restaurar Backup (substitui tudo)</button>
+              <input id="inputRestore" type="file" accept="application/json" hidden />
+            </div>
+
+            <p class="muted" style="margin-top:10px;">
+              * Restaurar substitui todos os dados do app.
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =========================
+           SEÇÃO: HÁBITOS
+           ========================= -->
+      <section id="habitos" class="section">
+        <h1>Módulo Hábitos</h1>
+
+        <div class="card">
+          <h2>Hábitos de Hoje</h2>
+
+          <p id="streakTexto">🔥 Streak: 0 dias</p>
+          <p id="streakBadge">—</p>
+
+          <p id="habitosResumo">0/0 (0%)</p>
+
+          <div class="progress-bar">
+            <div class="progress-fill" id="habitosBar"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="habitos-head">
+            <h2 style="margin:0;">Minha Lista de Hábitos</h2>
+            <button id="btnNovoHabito" class="btn-small" type="button">+ Novo</button>
+          </div>
+
+          <!-- Modal -->
+          <div id="habitoModal" class="modal-overlay" style="display:none;">
+            <div class="modal" role="dialog" aria-modal="true">
+              <div class="modal-header">
+                <h1>Novo Hábito</h1>
+                <button id="habitoModalClose" class="modal-close" type="button">✕</button>
+              </div>
+
+              <label class="modal-label" for="habitoNomeInput">Nome do Hábito</label>
+              <input id="habitoNomeInput" class="modal-input" type="text" placeholder="Ex: Beber 2L de água" />
+
+              <label class="modal-label" style="margin-top:14px;">Escolha um ícone</label>
+              <div id="habitoIconGrid" class="icon-grid"></div>
+
+              <div class="modal-actions">
+                <button id="habitoAdicionarBtn" class="btn-primary" type="button">Adicionar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="habitosLista"></div>
+        </div>
+
+        <div class="card">
+          <div class="cal-head">
+            <h2 style="margin:0;">Calendário de Progresso</h2>
+
+            <div class="cal-actions">
+              <button id="calPrev" class="btn-small" type="button">◀</button>
+              <span id="calTitle" class="cal-title">—</span>
+              <button id="calNext" class="btn-small" type="button">▶</button>
+            </div>
+          </div>
+
+          <div class="cal-weekdays">
+            <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+          </div>
+
+          <div id="calGrid" class="cal-grid"></div>
+
+          <div class="cal-legend">
+            <span class="leg"><i class="dot p80"></i>80–100%</span>
+            <span class="leg"><i class="dot p40"></i>40–79%</span>
+            <span class="leg"><i class="dot p1"></i>1–39%</span>
+            <span class="leg"><i class="dot p0"></i>0%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================
+           SEÇÃO: CORPO
+           ========================= -->
+      <section id="corpo" class="section">
+        <h1>Cálculos Corporais</h1>
+
+        <div class="cards-container">
+
+          <div class="card">
+            <h2>&#128100 Perfil</h2>
+
+            <input type="number" id="altura" placeholder="Altura (cm) ex: 175">
+            <input type="number" id="idade" placeholder="Idade">
+
+            <select id="sexo">
+              <option value="">Selecione o sexo</option>
+              <option value="masculino">Masculino</option>
+              <option value="feminino">Feminino</option>
+            </select>
+
+            <select id="atividade">
+              <option value="">Nível de atividade</option>
+              <option value="1.2">Sedentário</option>
+              <option value="1.375">Levemente ativo</option>
+              <option value="1.55">Moderadamente ativo</option>
+              <option value="1.725">Muito ativo</option>
+              <option value="1.9">Extremamente ativo</option>
+            </select>
+
+            <p class="muted" style="margin-top:10px;">
+              * Esses dados ficam salvos automaticamente no seu aparelho.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>&#128207 Medidas</h2>
+            <input type="number" id="pescoco" placeholder="Circunferência do pescoço (cm)">
+            <input type="number" id="cintura" placeholder="Circunferência da cintura (cm)">
+            <p class="muted" style="margin-top:10px;">* BF (gordura corporal) usa pescoço + cintura.</p>
+          </div>
+
+          <div class="card">
+            <h2>&#128204 Resultados</h2>
+
+            <div class="mini-grid">
+              <div class="mini-card">
+                <div class="mini-label">&#128677 IMC</div>
+                <div class="mini-value" id="resultadoIMC">--</div>
+              </div>
+
+              <div class="mini-card">
+                <div class="mini-label">&#128293 TMB</div>
+                <div class="mini-value" id="resultadoTMB">--</div>
+              </div>
+
+              <div class="mini-card">
+                <div class="mini-label">&#128293 Gasto Diário</div>
+                <div class="mini-value" id="resultadoGCD">--</div>
+              </div>
+
+              <div class="mini-card">
+                <div class="mini-label">&#127828 Gordura (BF)</div>
+                <div class="mini-value" id="resultadoBF">--</div>
+              </div>
+
+              <div class="mini-card">
+                <div class="mini-label">&#129505 FC Máx</div>
+                <div class="mini-value" id="resultadoFC">--</div>
+              </div>
+
+              <div class="mini-card">
+                <div class="mini-label">&#128167 Água/dia</div>
+                <div class="mini-value" id="resultadoAgua">--</div>
+              </div>
+
+              <div class="mini-card mini-wide">
+                <div class="mini-label">&#129505 Zona de Queima</div>
+                <div class="mini-value" id="resultadoZonaGordura">--</div>
+              </div>
+
+              <div class="mini-card mini-wide">
+                <div class="mini-label">&#129505 Zona Cardiovascular</div>
+                <div class="mini-value" id="resultadoZonaCardio">--</div>
+              </div>
+            </div>
+
+            <button id="salvarCorpo" type="button">Salvar Avaliação</button>
+          </div>
+
+          <div class="card">
+            <h2>Histórico</h2>
+            <ul id="listaHistoricoCorpo"></ul>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =========================
+           SEÇÃO: ALIMENTAÇÃO
+           ========================= -->
+
+      <section id="alimentacao" class="section">
+        <h1>Alimentação / Dieta</h1>
+
+        <div class="cards-container">
+
+          <div class="card">
+            <h2>Calorias do Dia</h2>
+
+            <div class="mini-grid" style="margin-top:0;">
+              <div class="mini-card">
+                <div class="mini-label">Gasto Diário (GCD)</div>
+                <div class="mini-value" id="dietGcd">--</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">Ajuste</div>
+                <div class="mini-value" id="dietDelta">0 kcal</div>
+              </div>
+              <div class="mini-card mini-wide">
+                <div class="mini-label">Calorias Alvo</div>
+                <div class="mini-value" id="dietTarget">--</div>
+              </div>
+            </div>
+
+            <label class="muted" style="display:block; margin-top:12px; font-weight:800;">
+              Ajuste de -1000 a +1000 kcal
+            </label>
+            <input id="dietSlider" type="range" min="-1000" max="1000" step="50" value="0" />
+
+            <div class="row-inline" style="margin-top:10px;">
+              <button id="dietSaveConfig" type="button" class="btn-outline">Salvar Ajuste</button>
+              <button id="dietResetConfig" type="button" class="btn-ghost">Zerar Ajuste</button>
+            </div>
+
+            <p class="muted" style="margin-top:10px;">
+              * O GCD vem da aba <b>Corpo</b>. Se estiver “--”, preencha o perfil e nível de atividade lá.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Macro Nutrientes</h2>
+            <p class="muted">Ajuste a % de cada Macro da sua dieta.</p>
+            <div class="row-inline" style="margin-top:10px;">
+              <div class="mini-card" style="padding:10px;">
+                <div class="mini-label">Proteína (%)</div>
+                <input id="dietPctP" type="number" min="0" max="100" step="1" value="30" />
+              </div>
+              <div class="mini-card" style="padding:10px;">
+                <div class="mini-label">Carbo (%)</div>
+                <input id="dietPctC" type="number" min="0" max="100" step="1" value="40" />
+              </div>
+              <div class="mini-card" style="padding:10px;">
+                <div class="mini-label">Gordura (%)</div>
+                <input id="dietPctF" type="number" min="0" max="100" step="1" value="30" />
+              </div>
+            </div>
+
+            <div class="row-inline" style="margin-top:10px;">
+              <button id="dietSaveMacros" type="button" class="btn-outline">Salvar %</button>
+              <button id="dietResetMacros" type="button" class="btn-ghost">Reset 30/40/30</button>
+            </div>
+
+            <p class="muted" style="margin-top:10px;">
+              * As porcentagens sempre somam <b>100%</b>.
+            </p>
+
+
+            <div class="mini-grid" style="margin-top:10px;">
+              <div class="mini-card">
+                <div class="mini-label">🍗 Proteína</div>
+                <div class="mini-value" id="dietProtein">-- g</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">🍞 Carbo</div>
+                <div class="mini-value" id="dietCarb">-- g</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">🥓 Gordura</div>
+                <div class="mini-value" id="dietFat">-- g</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">🎯 Objetivo</div>
+                <div class="mini-value" id="dietNote">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="habitos-head">
+              <h2 style="margin:0;">Banco de Alimentos</h2>
+              <button id="dietAddFoodBtn" class="btn-small" type="button">+ Adicionar</button>
+            </div>
+
+            <div class="row-inline" style="margin-top:10px;">
+              <select id="dietGroupFilter">
+                <option value="todos">Todos</option>
+                <option value="proteina">Proteínas</option>
+                <option value="carbo">Carboidratos</option>
+                <option value="gordura">Gorduras</option>
+              </select>
+
+              <button id="dietClearSelection" type="button" class="btn-ghost">Limpar seleção</button>
+            </div>
+
+            <div id="dietFoodList" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="card">
+            <h2>Gerar Dieta do Dia</h2>
+            <p class="muted">Selecione alguns alimentos e clique em “Gerar”.</p>
+
+            <div class="row-inline" style="margin-top:10px;">
+              <button id="dietGenerateBtn" type="button">Gerar</button>
+              <button id="dietSaveDietBtn" type="button" class="btn-outline">Salvar dieta</button>
+              <button id="dietClearDietBtn" type="button" class="btn-ghost">Limpar dieta</button>
+            </div>
+
+            <div id="dietPlan" style="margin-top:14px;"></div>
+            <div id="dietSavedCard" class="card" style="margin-top:14px; display:none;"></div>
+          </div>
+
+        </div>
+
+        <!-- Modal: adicionar/editar alimento -->
+        <div id="dietFoodModal" class="modal-overlay" style="display:none;">
+          <div class="modal" role="dialog" aria-modal="true">
+            <div class="modal-header">
+              <h3 id="dietFoodModalTitle">Novo alimento</h3>
+              <button id="dietFoodModalClose" class="modal-close" type="button" aria-label="Fechar">✕</button>
+            </div>
+
+            <label class="modal-label" for="dietFoodName">Nome</label>
+            <input id="dietFoodName" class="modal-input" type="text" placeholder="Ex: Arroz cozido" />
+
+            <label class="modal-label" style="margin-top:14px;">Grupo</label>
+            <select id="dietFoodGroup" class="modal-input">
+              <option value="proteina">Proteína</option>
+              <option value="carbo">Carboidrato</option>
+              <option value="gordura">Gordura</option>
+            </select>
+
+            <label class="modal-label" style="margin-top:14px;">Tipo</label>
+            <select id="dietFoodType" class="modal-input">
+              <option value="100g">Por 100g</option>
+              <option value="unit">Por unidade (com gramas)</option>
+            </select>
+
+            <label class="modal-label" for="dietFoodUnitGrams" style="margin-top:14px;">Gramas por unidade (se usar “unidade”)</label>
+            <input id="dietFoodUnitGrams" class="modal-input" type="number" placeholder="Ex: 50 (ovo), 30 (whey)" />
+
+            <label class="modal-label" style="margin-top:14px;">Informações nutricionais (por 100g OU por unidade)</label>
+            <div class="mini-grid" style="margin-top:8px;">
+              <div class="mini-card">
+                <div class="mini-label">Kcal</div>
+                <input id="dietFoodKcal" type="number" placeholder="kcal" />
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">Proteína (g)</div>
+                <input id="dietFoodP" type="number" placeholder="g" />
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">Carbo (g)</div>
+                <input id="dietFoodC" type="number" placeholder="g" />
+              </div>
+              <div class="mini-card">
+                <div class="mini-label">Gordura (g)</div>
+                <input id="dietFoodF" type="number" placeholder="g" />
+              </div>
+            </div>
+
+            <label class="modal-label" style="margin-top:14px;">Min/Max (para o gerador)</label>
+            <div class="row-inline" style="margin-top:8px;">
+              <input id="dietFoodMin" type="number" placeholder="Min (g ou un)" />
+              <input id="dietFoodMax" type="number" placeholder="Max (g ou un)" />
+            </div>
+
+            <div class="modal-actions">
+              <button id="dietFoodSaveBtn" class="btn-primary" type="button">Salvar alimento</button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+</body>
+</html>
